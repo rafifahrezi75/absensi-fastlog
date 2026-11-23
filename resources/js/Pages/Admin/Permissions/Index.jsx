@@ -58,12 +58,14 @@ const Permissions = () => {
   const [searchTerm, setSearchTerm] = useState(() => getInitialFilter('search', ''));
   const [categoryFilter, setCategoryFilter] = useState(() => getInitialFilter('category', ''));
   const [statusFilter, setStatusFilter] = useState(() => getInitialFilter('status', ''));
+  const [filterBulan, setFilterBulan] = useState(() => getInitialFilter('bulan', ''));
 
   useEffect(() => {
     const filters = {
       search: searchTerm,
       category: categoryFilter,
       status: statusFilter,
+      bulan: filterBulan,
     };
     try {
       sessionStorage.setItem('admin_permissions_filters', JSON.stringify(filters));
@@ -73,8 +75,9 @@ const Permissions = () => {
     if (searchTerm) params.set('search', searchTerm);
     if (categoryFilter) params.set('category', categoryFilter);
     if (statusFilter) params.set('status', statusFilter);
+    if (filterBulan) params.set('bulan', filterBulan);
     setSearchParams(params, { replace: true });
-  }, [searchTerm, categoryFilter, statusFilter, setSearchParams]);
+  }, [searchTerm, categoryFilter, statusFilter, filterBulan, setSearchParams]);
   const [notif, setNotif] = useState(null);
 
   const [modalData, setModalData] = useState({ isOpen: false, title: '', filename: '' });
@@ -183,9 +186,9 @@ const Permissions = () => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await api.get('/api/admin/permissions', {
-        params: { status: 'all' }
-      });
+      const params = { status: 'all' };
+      if (filterBulan) params.bulan = filterBulan;
+      const res = await api.get('/api/admin/permissions', { params });
 
       const dbPermissions = (res.data.permissions || []).map(item => {
         const startDate = item.tanggal_mulai || item.start_date;
@@ -261,7 +264,7 @@ const Permissions = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filterBulan]);
 
   const loadEmployees = useCallback(async () => {
     try {
@@ -534,10 +537,13 @@ const Permissions = () => {
 
       const matchCategory = categoryFilter === '' || item.category === categoryFilter;
       const matchStatus = statusFilter === '' || item.status === statusFilter;
+      const matchBulan = !filterBulan
+        || (item.tanggal_mulai && item.tanggal_mulai.startsWith(filterBulan))
+        || (item.tanggal_selesai && item.tanggal_selesai.startsWith(filterBulan));
 
-      return matchSearch && matchCategory && matchStatus;
+      return matchSearch && matchCategory && matchStatus && matchBulan;
     });
-  }, [permissions, searchTerm, categoryFilter, statusFilter]);
+  }, [permissions, searchTerm, categoryFilter, statusFilter, filterBulan]);
 
   const renderCategoryBadge = (category) => {
     switch (category) {
@@ -712,6 +718,15 @@ const Permissions = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500" 
           />
+        </div>
+        <div className="relative">
+          <input 
+            type="month" 
+            value={filterBulan}
+            onChange={(e) => setFilterBulan(e.target.value)}
+            className="border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-600 cursor-pointer w-full sm:w-auto"
+          />
+          <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
         <select 
           value={categoryFilter}

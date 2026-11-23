@@ -22,10 +22,24 @@ class PermissionController extends Controller
         $category = $request->query('category') ?? $request->query('kategori');
         $status = $request->query('status');
         $search = $request->query('search') ?? $request->query('cari');
+        $bulan = $request->query('bulan');
 
         $query = Permission::nonAdmin()->with('employee')
             ->where('category', '!=', 'absensi')
             ->latest('created_at');
+
+        if (!empty($bulan)) {
+            $startMonth = Carbon::parse($bulan . '-01')->startOfMonth()->toDateString();
+            $endMonth = Carbon::parse($bulan . '-01')->endOfMonth()->toDateString();
+            $query->where(function ($q) use ($startMonth, $endMonth) {
+                $q->whereBetween('tanggal_mulai', [$startMonth, $endMonth])
+                  ->orWhereBetween('tanggal_selesai', [$startMonth, $endMonth])
+                  ->orWhere(function ($sub) use ($startMonth, $endMonth) {
+                      $sub->where('tanggal_mulai', '<=', $startMonth)
+                          ->where('tanggal_selesai', '>=', $endMonth);
+                  });
+            });
+        }
 
         if (!empty($category)) {
             $query->where('category', $category);
@@ -59,6 +73,12 @@ class PermissionController extends Controller
 
         $overtimeQuery = OvertimeLog::nonAdmin()->with('employee')->latest('waktu_tap');
 
+        if (!empty($bulan)) {
+            $startMonthTime = Carbon::parse($bulan . '-01')->startOfMonth()->toDateTimeString();
+            $endMonthTime = Carbon::parse($bulan . '-01')->endOfMonth()->toDateTimeString();
+            $overtimeQuery->whereBetween('waktu_tap', [$startMonthTime, $endMonthTime]);
+        }
+
         if (!empty($status) && $status !== 'all') {
             $statusUpper = match(strtoupper($status)) {
                 'PENDING', 'MENUNGGU' => ['MENUNGGU', 'PENDING'],
@@ -85,9 +105,19 @@ class PermissionController extends Controller
             ->where('category', '!=', 'absensi')
             ->count();
 
-        $approvedLemburs = Permission::where(DB::raw('LOWER(category)'), 'lembur')
-            ->whereIn(DB::raw('LOWER(status)'), ['disetujui', 'approved'])
-            ->get();
+        $approvedLembursQuery = Permission::where(DB::raw('LOWER(category)'), 'lembur')
+            ->whereIn(DB::raw('LOWER(status)'), ['disetujui', 'approved']);
+
+        if (!empty($bulan)) {
+            $startMonth = Carbon::parse($bulan . '-01')->startOfMonth()->toDateString();
+            $endMonth = Carbon::parse($bulan . '-01')->endOfMonth()->toDateString();
+            $approvedLembursQuery->where(function ($q) use ($startMonth, $endMonth) {
+                $q->whereBetween('tanggal_mulai', [$startMonth, $endMonth])
+                  ->orWhereBetween('tanggal_selesai', [$startMonth, $endMonth]);
+            });
+        }
+
+        $approvedLemburs = $approvedLembursQuery->get();
 
         $totalMinutes = 0;
         $totalDays = 0;
@@ -257,7 +287,10 @@ class PermissionController extends Controller
 
         $this->syncApprovedPermission($permission, $adminNote);
 
-        $targetUser = $permission->user ?? ($permission->employee ? $permission->employee->user : null);
+        $targetUser = $permission->user
+            ?? ($permission->user_id ? User::find($permission->user_id) : null)
+            ?? ($permission->employee ? $permission->employee->user : null)
+            ?? ($permission->employee_id ? User::whereHas('employee', fn($q) => $q->where('id', $permission->employee_id))->first() : null);
         if ($targetUser) {
             $targetUser->notify(new PermissionStatusUpdatedNotification($permission));
         }
@@ -292,7 +325,10 @@ class PermissionController extends Controller
                 ->update(['status' => 'DITOLAK']);
         }
 
-        $targetUser = $permission->user ?? ($permission->employee ? $permission->employee->user : null);
+        $targetUser = $permission->user
+            ?? ($permission->user_id ? User::find($permission->user_id) : null)
+            ?? ($permission->employee ? $permission->employee->user : null)
+            ?? ($permission->employee_id ? User::whereHas('employee', fn($q) => $q->where('id', $permission->employee_id))->first() : null);
         if ($targetUser) {
             $targetUser->notify(new PermissionStatusUpdatedNotification($permission));
         }

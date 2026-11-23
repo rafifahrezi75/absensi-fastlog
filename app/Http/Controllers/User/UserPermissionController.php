@@ -25,14 +25,17 @@ class UserPermissionController extends Controller
             return $user->employee;
         }
 
-        $employee = Employee::where('user_id', $user->id)
-            ->orWhere('nama', $user->name)
+        $employee = Employee::where('user_id', $user->id)->first();
+        if ($employee) {
+            return $employee;
+        }
+
+        $employee = Employee::whereNull('user_id')
+            ->where('nama', $user->name)
             ->first();
 
         if ($employee) {
-            if (!$employee->user_id) {
-                $employee->update(['user_id' => $user->id]);
-            }
+            $employee->update(['user_id' => $user->id]);
             return $employee;
         }
 
@@ -74,7 +77,7 @@ class UserPermissionController extends Controller
                     'ditolak' => 0,
                     'total' => 0,
                 ],
-                'recent_history' => [],
+                'recent' => [],
                 'today_shift' => [
                     'check_in' => '08:00',
                     'check_out' => '17:00',
@@ -87,8 +90,16 @@ class UserPermissionController extends Controller
         }
 
         $baseQuery = Permission::where(function ($q) use ($employee, $user) {
-            $q->where('employee_id', $employee->id)
-              ->orWhere('user_id', $user->id);
+            $q->where('user_id', $user->id);
+            if ($employee) {
+                $q->orWhere(function ($sub) use ($employee, $user) {
+                    $sub->where('employee_id', $employee->id)
+                        ->where(function ($sq) use ($user) {
+                            $sq->whereNull('user_id')
+                               ->orWhere('user_id', $user->id);
+                        });
+                });
+            }
         });
 
         $countIzin = (clone $baseQuery)->whereIn(DB::raw('LOWER(category)'), ['izin', 'cuti'])->count();
@@ -105,16 +116,17 @@ class UserPermissionController extends Controller
             ->limit(5)
             ->get()
             ->map(function ($p) {
+                $isAbsensi = strtolower($p->category) === 'absensi';
                 return [
                     'id' => $p->id,
-                    'kategori' => ucfirst($p->category),
+                    'kategori' => $isAbsensi ? 'Absensi Luar' : ucfirst($p->category),
                     'raw_kategori' => $p->category,
                     'tanggal_mulai' => Carbon::parse($p->tanggal_mulai)->translatedFormat('d M Y'),
                     'tanggal_selesai' => $p->tanggal_selesai ? Carbon::parse($p->tanggal_selesai)->translatedFormat('d M Y') : Carbon::parse($p->tanggal_mulai)->translatedFormat('d M Y'),
                     'tanggal_format' => (!$p->tanggal_selesai || Carbon::parse($p->tanggal_mulai)->isSameDay(Carbon::parse($p->tanggal_selesai)))
                         ? Carbon::parse($p->tanggal_mulai)->translatedFormat('l, d M Y')
                         : Carbon::parse($p->tanggal_mulai)->translatedFormat('d M Y') . ' - ' . Carbon::parse($p->tanggal_selesai)->translatedFormat('d M Y'),
-                    'durasi' => $p->durasi . ' Hari',
+                    'durasi' => $isAbsensi ? ($p->jam_mulai ? 'Pukul ' . substr($p->jam_mulai, 0, 5) : 'Tap GPS') : ($p->durasi . ' Hari'),
                     'tipe_lembur' => $p->tipe_lembur,
                     'keterangan' => $p->keterangan,
                     'status' => ucfirst($p->status),
@@ -281,8 +293,16 @@ class UserPermissionController extends Controller
         $search = $request->query('search');
 
         $query = Permission::where(function ($q) use ($employee, $user) {
-            $q->where('employee_id', $employee->id)
-              ->orWhere('user_id', $user->id);
+            $q->where('user_id', $user->id);
+            if ($employee) {
+                $q->orWhere(function ($sub) use ($employee, $user) {
+                    $sub->where('employee_id', $employee->id)
+                        ->where(function ($sq) use ($user) {
+                            $sq->whereNull('user_id')
+                               ->orWhere('user_id', $user->id);
+                        });
+                });
+            }
         })->latest('id');
 
         if (!empty($filterJenis) && $filterJenis !== 'Semua Jenis') {
@@ -646,9 +666,18 @@ class UserPermissionController extends Controller
             'status' => 'menunggu',
         ]);
 
-        $admins = User::where('role', 'admin')->get();
-        if ($admins->isNotEmpty()) {
-            Notification::send($admins, new NewPermissionSubmissionNotification($permission->load('employee')));
+        $isAbsensi = $category === 'absensi';
+        $recipients = User::all()->filter(function ($u) use ($isAbsensi) {
+            if ($u->hasRole('super_admin')) {
+                return true;
+            }
+            if ($isAbsensi) {
+                return $u->hasPermission('attendance.view') || $u->hasPermission('attendance.koreksi');
+            }
+            return $u->hasPermission('permissions.approve') || $u->hasPermission('permissions.view');
+        });
+        if ($recipients->isNotEmpty()) {
+            Notification::send($recipients, new NewPermissionSubmissionNotification($permission->load('employee')));
         }
 
         return response()->json([
@@ -665,8 +694,16 @@ class UserPermissionController extends Controller
 
         $permission = Permission::where('id', $id)
             ->where(function ($q) use ($employee, $user) {
-                $q->where('employee_id', $employee->id)
-                  ->orWhere('user_id', $user->id);
+                $q->where('user_id', $user->id);
+                if ($employee) {
+                    $q->orWhere(function ($sub) use ($employee, $user) {
+                        $sub->where('employee_id', $employee->id)
+                            ->where(function ($sq) use ($user) {
+                                $sq->whereNull('user_id')
+                                   ->orWhere('user_id', $user->id);
+                            });
+                    });
+                }
             })
             ->first();
 

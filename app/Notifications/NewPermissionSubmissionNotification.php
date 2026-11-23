@@ -26,12 +26,13 @@ class NewPermissionSubmissionNotification extends Notification
         $startDate = Carbon::parse($this->permission->tanggal_mulai)->translatedFormat('d M Y');
         $endDate = $this->permission->tanggal_selesai ? Carbon::parse($this->permission->tanggal_selesai)->translatedFormat('d M Y') : $startDate;
         $dateText = ($startDate === $endDate) ? $startDate : "{$startDate} - {$endDate}";
+        $isAbsensi = strtolower($this->permission->category) === 'absensi';
 
         return [
-            'title' => 'Pengajuan ' . ucfirst($this->permission->category) . ' Baru',
-            'message' => "{$employeeName} mengajukan {$this->permission->category} ({$dateText}).",
+            'title' => $isAbsensi ? 'Absensi Luar (GPS) Baru' : ('Pengajuan ' . ucfirst($this->permission->category) . ' Baru'),
+            'message' => $isAbsensi ? "{$employeeName} mengirim absensi luar GPS ({$startDate})." : "{$employeeName} mengajukan {$this->permission->category} ({$dateText}).",
             'category' => $this->permission->category,
-            'action_url' => '/admin/permissions',
+            'action_url' => $isAbsensi ? '/admin/attendance' : '/admin/permissions',
             'reference_id' => $this->permission->id,
             'reference_type' => 'permission',
             'user_id' => $this->permission->user_id,

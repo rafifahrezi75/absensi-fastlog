@@ -8,6 +8,13 @@ import api from '../../../lib/api';
 import { useAuth } from '../../../Contexts/AuthContext';
 import { showSuccess, showError, showConfirm } from '../../../lib/swal';
 
+const getLocalMonthString = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    return `${year}-${month}`;
+};
+
 const Attendance = () => {
     const { hasPermission } = useAuth();
     const canFetch = hasPermission('attendance.fetch');
@@ -49,6 +56,7 @@ const Attendance = () => {
         return fallback;
     };
 
+    const [filterBulan, setFilterBulan] = useState(() => getInitialFilter('bulan', getLocalMonthString()));
     const [filterTanggal, setFilterTanggal] = useState(() => getInitialFilter('tanggal', ''));
     const [filterDept, setFilterDept] = useState(() => getInitialFilter('dept', ''));
     const [filterStatus, setFilterStatus] = useState(() => getInitialFilter('status', ''));
@@ -60,6 +68,7 @@ const Attendance = () => {
 
     useEffect(() => {
         const filters = {
+            bulan: filterBulan,
             tanggal: filterTanggal,
             dept: filterDept,
             status: filterStatus,
@@ -70,12 +79,13 @@ const Attendance = () => {
         } catch (e) {}
 
         const params = new URLSearchParams();
+        if (filterBulan) params.set('bulan', filterBulan);
         if (filterTanggal) params.set('tanggal', filterTanggal);
         if (filterDept) params.set('dept', filterDept);
         if (filterStatus) params.set('status', filterStatus);
         if (searchQuery) params.set('search', searchQuery);
         setSearchParams(params, { replace: true });
-    }, [filterTanggal, filterDept, filterStatus, searchQuery, setSearchParams]);
+    }, [filterBulan, filterTanggal, filterDept, filterStatus, searchQuery, setSearchParams]);
 
     const [hoverPopover, setHoverPopover] = useState(null);
     const hoverTimerRef = useRef(null);
@@ -188,7 +198,11 @@ const Attendance = () => {
         try {
             if (!silent) setLoading(true);
             const params = {};
-            if (filterTanggal) params.tanggal = filterTanggal;
+            if (filterTanggal) {
+                params.tanggal = filterTanggal;
+            } else if (filterBulan) {
+                params.bulan = filterBulan;
+            }
             if (filterDept) params.dept = filterDept;
             if (filterStatus) params.status = filterStatus;
             if (debouncedSearch) params.search = debouncedSearch;
@@ -217,11 +231,11 @@ const Attendance = () => {
                 setLoading(false);
             }
         }
-    }, [filterTanggal, filterDept, filterStatus, debouncedSearch]);
+    }, [filterBulan, filterTanggal, filterDept, filterStatus, debouncedSearch]);
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [filterTanggal, filterDept, filterStatus, debouncedSearch]);
+    }, [filterBulan, filterTanggal, filterDept, filterStatus, debouncedSearch]);
 
     useEffect(() => {
         loadAttendance();
@@ -300,6 +314,7 @@ const Attendance = () => {
     };
 
     const handleResetFilter = () => {
+        setFilterBulan(getLocalMonthString());
         setFilterTanggal('');
         setFilterDept('');
         setFilterStatus('');
@@ -308,7 +323,7 @@ const Attendance = () => {
         setCurrentPage(1);
     };
 
-    const isFilterActive = Boolean(filterTanggal || filterDept || filterStatus || searchQuery);
+    const isFilterActive = Boolean((filterBulan && filterBulan !== getLocalMonthString()) || filterTanggal || filterDept || filterStatus || searchQuery);
 
     const totalPages = Math.ceil(attendanceData.length / itemsPerPage);
     const paginatedData = useMemo(() => {
@@ -401,9 +416,25 @@ const Attendance = () => {
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
                     <div>
-                        <label className="block text-xs font-medium text-slate-600 mb-1">Tanggal Absen</label>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">Bulan</label>
+                        <div className="relative">
+                            <input 
+                                type="month" 
+                                value={filterBulan}
+                                onChange={(e) => {
+                                    setFilterBulan(e.target.value);
+                                    setFilterTanggal('');
+                                }}
+                                className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none cursor-pointer" 
+                            />
+                            <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-2 pointer-events-none" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">Tanggal (Opsional)</label>
                         <div className="relative">
                             <input 
                                 type="date" 
