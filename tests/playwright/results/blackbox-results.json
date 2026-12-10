@@ -1,0 +1,57 @@
+[
+  {
+    "id": "TC-LG-07",
+    "valid": true,
+    "actual": "Dasbor memuat seluruh ringkasan kehadiran dan komposisi hari berjalan."
+  },
+  {
+    "id": "TC-LG-09",
+    "valid": true,
+    "actual": "Akses tanpa sesi dialihkan ke http://127.0.0.1:8010/login."
+  },
+  {
+    "id": "TC-KR-04",
+    "valid": true,
+    "actual": "Karyawan tanpa PIN tersimpan; ringkasan belum memiliki ID naik dari 2 menjadi 3."
+  },
+  {
+    "id": "TC-KR-08",
+    "valid": true,
+    "actual": "Pencarian “budi” hanya menampilkan Budi Santoso."
+  },
+  {
+    "id": "TC-KR-09",
+    "valid": true,
+    "actual": "Filter departemen Operasional tersedia dan hanya menampilkan karyawan dari departemen tersebut."
+  },
+  {
+    "id": "TC-KH-07",
+    "valid": true,
+    "actual": "Filter bulan, departemen Operasional, dan status Terlambat tersedia serta dapat dipilih."
+  },
+  {
+    "id": "TC-MP-01",
+    "valid": true,
+    "actual": "Daftar pengajuan dan empat ringkasan status/kategori tampil."
+  },
+  {
+    "id": "TC-MP-02",
+    "valid": true,
+    "actual": "Filter kategori, status, dan pencarian nama tersedia."
+  },
+  {
+    "id": "TC-LE-05",
+    "valid": true,
+    "actual": "Periode terbalik ditolak dengan pesan: Tanggal mulai tidak boleh melewati tanggal selesai."
+  },
+  {
+    "id": "TC-PK-11",
+    "valid": true,
+    "actual": "Form Absensi Luar tersedia di Beranda Karyawan. Pengiriman tanpa foto ditolak dengan pesan: Foto bukti dengan watermark GPS wajib diambil untuk pengajuan ini."
+  },
+  {
+    "id": "TC-KH-10",
+    "valid": true,
+    "actual": "Penolakan GPS dan kamera menampilkan pesan bahwa izin perangkat diperlukan, dan proses absensi tidak dilanjutkan."
+  }
+]

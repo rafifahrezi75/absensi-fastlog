@@ -13,6 +13,7 @@ const PengajuanModal = ({ isOpen, onClose, type, onSuccess, employee, overtimeRu
     const [location, setLocation] = useState(null);
     const [address, setAddress] = useState('');
     const [isLocating, setIsLocating] = useState(false);
+    const [locationError, setLocationError] = useState(null);
 
     const [cameraActive, setCameraActive] = useState(false);
     const [mediaStream, setMediaStream] = useState(null);
@@ -45,6 +46,7 @@ const PengajuanModal = ({ isOpen, onClose, type, onSuccess, employee, overtimeRu
             setPhotoTime(null);
             setAddress('');
             setLocation(null);
+            setLocationError(null);
             setFileName('');
             setSelectedFile(null);
             setKeterangan('');
@@ -93,12 +95,14 @@ const PengajuanModal = ({ isOpen, onClose, type, onSuccess, employee, overtimeRu
 
     const getLocation = () => {
         setIsLocating(true);
+        setLocationError(null);
         if ("geolocation" in navigator) {
             navigator.geolocation.getCurrentPosition(
                 async (position) => {
                     const lat = position.coords.latitude;
                     const lng = position.coords.longitude;
                     setLocation({ lat, lng });
+                    setLocationError(null);
                     try {
                         const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
                         const data = await response.json();
@@ -110,11 +114,15 @@ const PengajuanModal = ({ isOpen, onClose, type, onSuccess, employee, overtimeRu
                     }
                     setIsLocating(false);
                 },
-                () => { setIsLocating(false); },
+                () => {
+                    setIsLocating(false);
+                    setLocationError('Akses GPS diperlukan untuk Absensi Luar. Izinkan lokasi di browser, lalu coba lagi.');
+                },
                 { enableHighAccuracy: true }
             );
         } else {
             setIsLocating(false);
+            setLocationError('Perangkat atau browser ini tidak mendukung akses GPS.');
         }
     };
 
@@ -717,9 +725,12 @@ const PengajuanModal = ({ isOpen, onClose, type, onSuccess, employee, overtimeRu
                                                 </p>
                                             </div>
                                         ) : (
-                                            <button type="button" onClick={getLocation} className="text-[11px] text-orange-600 font-medium hover:underline mt-1 cursor-pointer">
-                                                Dapatkan ulang lokasi
-                                            </button>
+                                            <div className="mt-1">
+                                                {locationError && <p role="alert" className="text-[11px] text-rose-600 mb-1">{locationError}</p>}
+                                                <button type="button" onClick={getLocation} className="text-[11px] text-orange-600 font-medium hover:underline cursor-pointer">
+                                                    Dapatkan ulang lokasi
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
                                 </div>

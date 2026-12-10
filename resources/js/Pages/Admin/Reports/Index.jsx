@@ -43,6 +43,7 @@ const Reports = () => {
     const [departments, setDepartments] = useState([]);
     const [holidays, setHolidays] = useState({});
     const [loading, setLoading] = useState(true);
+    const dateRangeInvalid = Boolean(startDate && endDate && startDate > endDate);
 
     useEffect(() => {
         const filters = {
@@ -64,6 +65,11 @@ const Reports = () => {
     }, [startDate, endDate, selectedDept, searchQuery, setSearchParams]);
 
     const loadReports = useCallback(async () => {
+        if (dateRangeInvalid) {
+            setEmployees([]);
+            setLoading(false);
+            return;
+        }
         try {
             setLoading(true);
             const res = await api.get('/api/admin/reports', {
@@ -86,7 +92,7 @@ const Reports = () => {
         } finally {
             setLoading(false);
         }
-    }, [startDate, endDate, selectedDept, searchQuery]);
+    }, [startDate, endDate, selectedDept, searchQuery, dateRangeInvalid]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -330,7 +336,9 @@ const Reports = () => {
                             type="date"
                             value={startDate}
                             onChange={(e) => setStartDate(e.target.value)}
-                            className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                            max={endDate || undefined}
+                            aria-invalid={dateRangeInvalid}
+                            className={`w-full text-xs bg-slate-50 border rounded-lg px-3 py-2 text-slate-800 focus:ring-2 focus:outline-none ${dateRangeInvalid ? 'border-rose-400 focus:ring-rose-200' : 'border-slate-300 focus:ring-indigo-500'}`}
                         />
                     </div>
                     <div>
@@ -339,7 +347,9 @@ const Reports = () => {
                             type="date"
                             value={endDate}
                             onChange={(e) => setEndDate(e.target.value)}
-                            className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                            min={startDate || undefined}
+                            aria-invalid={dateRangeInvalid}
+                            className={`w-full text-xs bg-slate-50 border rounded-lg px-3 py-2 text-slate-800 focus:ring-2 focus:outline-none ${dateRangeInvalid ? 'border-rose-400 focus:ring-rose-200' : 'border-slate-300 focus:ring-indigo-500'}`}
                         />
                     </div>
                     <div>
@@ -368,6 +378,11 @@ const Reports = () => {
                             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
                         </div>
                     </div>
+                    {dateRangeInvalid && (
+                        <p role="alert" className="sm:col-span-4 text-xs font-medium text-rose-600">
+                            Tanggal mulai tidak boleh melewati tanggal selesai.
+                        </p>
+                    )}
                 </div>
             </div>
 

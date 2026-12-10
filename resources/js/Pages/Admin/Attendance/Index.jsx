@@ -454,11 +454,12 @@ const Attendance = () => {
                             className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none cursor-pointer"
                         >
                             <option value="">Semua Departemen</option>
-                            <option value="it">IT & Tech</option>
-                            <option value="hrd">HRD & General Affair</option>
-                            <option value="finance">Finance & Accounting</option>
-                            <option value="marketing">Marketing</option>
-                            <option value="umum">Umum</option>
+                            <option value="IT & Tech">IT & Tech</option>
+                            <option value="HRD & GA">HRD & General Affair</option>
+                            <option value="Finance & Accounting">Finance & Accounting</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Operasional">Operasional</option>
+                            <option value="Umum">Umum</option>
                         </select>
                     </div>
 

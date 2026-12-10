@@ -371,6 +371,7 @@ const Employees = () => {
                     <option value="Marketing">Marketing</option>
                     <option value="HRD & GA">HRD & GA</option>
                     <option value="Finance & Accounting">Finance & Accounting</option>
+                    <option value="Operasional">Operasional</option>
                     <option value="Umum">Umum</option>
                 </select>
                 <select
